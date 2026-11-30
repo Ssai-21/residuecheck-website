@@ -268,7 +268,7 @@ limits_md = f"""
 # so it stays legible even if dark mode ever slips through.
 CSS = """
 :root, body, .gradio-container { color-scheme: light; }
-.gradio-container { max-width: 1180px !important; margin: 0 auto; }
+.gradio-container { width: 100% !important; max-width: 1180px !important; margin: 0 auto; }
 
 #title h1 { margin-bottom: 4px; color: #14263b; letter-spacing: -0.01em; }
 #title p { color: #3b4a5c; max-width: 70ch; }
