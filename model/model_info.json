@@ -1,0 +1,427 @@
+{
+ "project": "ResidueCheck",
+ "model": "Random Forest",
+ "best_params": {
+  "max_depth": 25,
+  "min_samples_leaf": 3,
+  "n_estimators": 200
+ },
+ "features": [
+  "commodity",
+  "commodity_type",
+  "claim",
+  "origin",
+  "country",
+  "state",
+  "facility_type",
+  "month",
+  "year"
+ ],
+ "target": "residue_detected",
+ "random_state": 42,
+ "train_rows": 24295,
+ "test_rows": 6074,
+ "cv_macro_f1": 0.8064,
+ "test": {
+  "macro_f1": 0.8206,
+  "accuracy": 0.8312,
+  "recall_residue": 0.8334,
+  "precision_residue": 0.8977,
+  "recall_clean": 0.8274,
+  "dummy_macro_f1": 0.3922,
+  "vs_dummy": 1.0923
+ },
+ "success_criterion": "macro-F1 >= 0.75 and >= 20% above DummyClassifier",
+ "criterion_met": true,
+ "fairness_test": {
+  "metric": "false-positive rate",
+  "domestic_fpr": 0.18,
+  "imported_fpr": 0.156,
+  "gap": 0.024
+ },
+ "risk_bands_test": {
+  "low (<0.3)": {
+   "rows": 1663,
+   "actual_residue_rate": 0.1744,
+   "error_rate": 0.1744
+  },
+  "medium (0.3\u20130.7)": {
+   "rows": 1547,
+   "actual_residue_rate": 0.6057,
+   "error_rate": 0.3639
+  },
+  "high (>0.7)": {
+   "rows": 2864,
+   "actual_residue_rate": 0.9399,
+   "error_rate": 0.0601
+  }
+ },
+ "top_features": [
+  "commodity",
+  "commodity_type",
+  "claim"
+ ],
+ "overall_residue_rate": 0.6452,
+ "commodity_rates": {
+  "Almonds": 0.875,
+  "Apples": 0.9404,
+  "Avocado": 0.1379,
+  "Baby Food - Applesauce": 0.4258,
+  "Baby Food - Carrots": 0.4071,
+  "Baby Food - Green Beans": 0.4288,
+  "Baby Food - Peaches": 0.6261,
+  "Baby Food - Pears": 0.7863,
+  "Baby Food - Peas": 0.1493,
+  "Baby Food - Sweet Potatoes": 0.1011,
+  "Blackberries, Fresh": 0.8291,
+  "Blackberries, Frozen": 0.8824,
+  "Blueberries, Fresh": 0.8442,
+  "Blueberries, Frozen": 0.878,
+  "Butter": 0.6076,
+  "Carrots": 0.4928,
+  "Celery": 0.8668,
+  "Cherry Tomatoes": 0.7845,
+  "Corn Grain": 0.2559,
+  "Cucumbers": 0.8442,
+  "Fish, Salmon": 0.0213,
+  "Grapes": 0.9515,
+  "Green Beans": 0.8267,
+  "Lettuce, Head": 0.5294,
+  "Lettuce, Leaf": 0.8924,
+  "Mushrooms": 0.638,
+  "Onions": 0.2814,
+  "Oranges": 0.9382,
+  "Peaches": 0.9784,
+  "Peaches, Frozen": 0.4271,
+  "Peanut Butter": 0.3132,
+  "Pears": 0.9139,
+  "Pineapple, Fresh": 0.117,
+  "Pineapple, Frozen": 0.0889,
+  "Plums": 0.9314,
+  "Potatoes": 0.9441,
+  "Pumpkin, Canned": 0.3552,
+  "Soybean Grain": 0.9223,
+  "Summer Squash": 0.7402,
+  "Sweet Corn, Fresh": 0.0965,
+  "Sweet Corn, Frozen": 0.0204,
+  "Tomatillos": 0.7843,
+  "Tomatoes": 0.8713,
+  "Watermelon": 0.4899
+ },
+ "commodity_counts": {
+  "Mushrooms": 1152,
+  "Grapes": 1135,
+  "Potatoes": 1128,
+  "Tomatoes": 1119,
+  "Watermelon": 988,
+  "Apples": 856,
+  "Celery": 856,
+  "Blackberries, Fresh": 825,
+  "Plums": 729,
+  "Onions": 725,
+  "Avocado": 689,
+  "Tomatillos": 677,
+  "Sweet Corn, Fresh": 601,
+  "Baby Food - Carrots": 592,
+  "Baby Food - Pears": 571,
+  "Pears": 569,
+  "Almonds": 568,
+  "Cucumbers": 565,
+  "Baby Food - Sweet Potatoes": 564,
+  "Peanut Butter": 562,
+  "Lettuce, Head": 561,
+  "Baby Food - Applesauce": 559,
+  "Baby Food - Peaches": 559,
+  "Baby Food - Peas": 556,
+  "Oranges": 550,
+  "Pumpkin, Canned": 549,
+  "Baby Food - Green Beans": 548,
+  "Lettuce, Leaf": 539,
+  "Pineapple, Fresh": 530,
+  "Soybean Grain": 489,
+  "Summer Squash": 435,
+  "Green Beans": 427,
+  "Cherry Tomatoes": 427,
+  "Butter": 423,
+  "Blueberries, Fresh": 398,
+  "Peaches": 324,
+  "Corn Grain": 254,
+  "Peaches, Frozen": 199,
+  "Fish, Salmon": 141,
+  "Carrots": 138,
+  "Sweet Corn, Frozen": 98,
+  "Pineapple, Frozen": 45,
+  "Blueberries, Frozen": 41,
+  "Blackberries, Frozen": 34
+ },
+ "commodity_types_seen": {
+  "Almonds": [
+   "Fresh"
+  ],
+  "Apples": [
+   "Fresh"
+  ],
+  "Avocado": [
+   "Fresh"
+  ],
+  "Baby Food - Applesauce": [
+   "Puree"
+  ],
+  "Baby Food - Carrots": [
+   "Puree"
+  ],
+  "Baby Food - Green Beans": [
+   "Puree"
+  ],
+  "Baby Food - Peaches": [
+   "Puree"
+  ],
+  "Baby Food - Pears": [
+   "Puree"
+  ],
+  "Baby Food - Peas": [
+   "Puree"
+  ],
+  "Baby Food - Sweet Potatoes": [
+   "Puree"
+  ],
+  "Blackberries, Fresh": [
+   "Fresh"
+  ],
+  "Blackberries, Frozen": [
+   "Frozen"
+  ],
+  "Blueberries, Fresh": [
+   "Fresh"
+  ],
+  "Blueberries, Frozen": [
+   "Frozen"
+  ],
+  "Butter": [
+   "Ready-to-serve liquid"
+  ],
+  "Carrots": [
+   "Fresh"
+  ],
+  "Celery": [
+   "Fresh"
+  ],
+  "Cherry Tomatoes": [
+   "Fresh"
+  ],
+  "Corn Grain": [
+   "Grain, raw"
+  ],
+  "Cucumbers": [
+   "Fresh"
+  ],
+  "Fish, Salmon": [
+   "Fresh",
+   "Frozen"
+  ],
+  "Grapes": [
+   "Fresh"
+  ],
+  "Green Beans": [
+   "Fresh"
+  ],
+  "Lettuce, Head": [
+   "Fresh"
+  ],
+  "Lettuce, Leaf": [
+   "Fresh"
+  ],
+  "Mushrooms": [
+   "Fresh"
+  ],
+  "Onions": [
+   "Fresh"
+  ],
+  "Oranges": [
+   "Fresh"
+  ],
+  "Peaches": [
+   "Fresh"
+  ],
+  "Peaches, Frozen": [
+   "Frozen"
+  ],
+  "Peanut Butter": [
+   "Paste"
+  ],
+  "Pears": [
+   "Fresh"
+  ],
+  "Pineapple, Fresh": [
+   "Fresh"
+  ],
+  "Pineapple, Frozen": [
+   "Frozen"
+  ],
+  "Plums": [
+   "Fresh"
+  ],
+  "Potatoes": [
+   "Fresh"
+  ],
+  "Pumpkin, Canned": [
+   "Puree"
+  ],
+  "Soybean Grain": [
+   "Grain, raw"
+  ],
+  "Summer Squash": [
+   "Fresh"
+  ],
+  "Sweet Corn, Fresh": [
+   "Fresh"
+  ],
+  "Sweet Corn, Frozen": [
+   "Frozen"
+  ],
+  "Tomatillos": [
+   "Fresh"
+  ],
+  "Tomatoes": [
+   "Fresh"
+  ],
+  "Watermelon": [
+   "Fresh"
+  ]
+ },
+ "choices": {
+  "commodity": [
+   "Almonds",
+   "Apples",
+   "Avocado",
+   "Baby Food - Applesauce",
+   "Baby Food - Carrots",
+   "Baby Food - Green Beans",
+   "Baby Food - Peaches",
+   "Baby Food - Pears",
+   "Baby Food - Peas",
+   "Baby Food - Sweet Potatoes",
+   "Blackberries, Fresh",
+   "Blackberries, Frozen",
+   "Blueberries, Fresh",
+   "Blueberries, Frozen",
+   "Butter",
+   "Carrots",
+   "Celery",
+   "Cherry Tomatoes",
+   "Corn Grain",
+   "Cucumbers",
+   "Fish, Salmon",
+   "Grapes",
+   "Green Beans",
+   "Lettuce, Head",
+   "Lettuce, Leaf",
+   "Mushrooms",
+   "Onions",
+   "Oranges",
+   "Peaches",
+   "Peaches, Frozen",
+   "Peanut Butter",
+   "Pears",
+   "Pineapple, Fresh",
+   "Pineapple, Frozen",
+   "Plums",
+   "Potatoes",
+   "Pumpkin, Canned",
+   "Soybean Grain",
+   "Summer Squash",
+   "Sweet Corn, Fresh",
+   "Sweet Corn, Frozen",
+   "Tomatillos",
+   "Tomatoes",
+   "Watermelon"
+  ],
+  "commodity_type": [
+   "Fresh",
+   "Frozen",
+   "Grain, raw",
+   "Paste",
+   "Puree",
+   "Ready-to-serve liquid"
+  ],
+  "claim": [
+   "No claim",
+   "No pesticides detected",
+   "Organic",
+   "Pesticide free"
+  ],
+  "origin": [
+   "Domestic",
+   "Imported",
+   "Unknown"
+  ],
+  "country": [
+   "Argentina",
+   "Australia",
+   "Brazil",
+   "Canada",
+   "Chile",
+   "Chile / USA",
+   "China",
+   "China / USA",
+   "Colombia",
+   "Costa Rica",
+   "Denmark",
+   "Dominican Republic",
+   "Ecuador",
+   "Faeroe Islands",
+   "Finland",
+   "France",
+   "Greece",
+   "Guatemala",
+   "Honduras",
+   "Iceland",
+   "Ireland",
+   "Israel",
+   "Mexico",
+   "Morocco",
+   "Morocco / South Africa",
+   "New Zealand",
+   "Norway",
+   "Panama",
+   "Peru",
+   "Poland",
+   "Serbia",
+   "South Africa",
+   "Spain",
+   "Turkey",
+   "USA",
+   "United Kingdom",
+   "Uruguay",
+   "Vietnam"
+  ],
+  "state": [
+   "CA",
+   "CO",
+   "FL",
+   "MD",
+   "MI",
+   "MO",
+   "NY",
+   "OH",
+   "TX",
+   "WA"
+  ],
+  "facility_type": [
+   "Distribution center",
+   "Farmgate / stand",
+   "Grain lot",
+   "Retail",
+   "Terminal market",
+   "Wholesale",
+   "Wholesale and retail"
+  ]
+ },
+ "years_trained": [
+  2022,
+  2023,
+  2024
+ ],
+ "data_source": "USDA AMS Pesticide Data Program, database files 2022-2024 (public domain, CC0 on Data.gov)",
+ "data_url": "https://www.ams.usda.gov/datasets/pdp/pdpdata"
+}
