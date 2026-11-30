@@ -40,6 +40,87 @@ def band_stats(name):
     return None
 
 
+# ------------------------------------------------------------------ explanation
+# Why did the model give this percentage? A random forest averages 200 decision trees. In each tree the sample
+# follows a path of yes/no questions from the root to a leaf, and every question moves the tree's estimate up
+# or down. We credit each move to the input the question was about, then average over the trees. The result
+# adds up exactly:  starting point + sum of all input contributions = the predicted percentage.
+PRE, FOREST = MODEL[:-1], MODEL[-1]
+POS = list(FOREST.classes_).index(1)                      # column of the "residue" class
+_out_names = PRE.get_feature_names_out()
+# map every model column (e.g. "cat__commodity_Peaches", "num__month") back to the form input it came from;
+# longest name first so "commodity_type_..." is not mistaken for "commodity"
+_by_len = sorted(INFO["features"], key=len, reverse=True)
+COL_TO_INPUT = np.array([next(f for f in _by_len if n.split("__", 1)[1].startswith(f)) for n in _out_names])
+# each tree's class shares per node (normalised, so they are probabilities like predict_proba uses)
+_TREE_P = [t.tree_.value[:, 0, :] / t.tree_.value[:, 0, :].sum(axis=1, keepdims=True) for t in FOREST.estimators_]
+
+INPUT_LABELS = {"commodity": "Commodity", "commodity_type": "Product type", "claim": "Label claim",
+                "origin": "Origin", "country": "Country", "state": "State", "facility_type": "Collected at",
+                "month": "Month", "year": "Year"}
+
+
+def explain(row):
+    """Return (starting point, {input name: contribution}) for one sample; both are probabilities."""
+    X = PRE.transform(row)
+    base, by_col = 0.0, np.zeros(X.shape[1])
+    for tree, p in zip(FOREST.estimators_, _TREE_P):
+        path = tree.decision_path(X).indices                    # node ids from the root to the leaf
+        base += p[path[0], POS]
+        for parent, child in zip(path[:-1], path[1:]):
+            by_col[tree.tree_.feature[parent]] += p[child, POS] - p[parent, POS]
+    n = len(FOREST.estimators_)
+    contrib = {f: float(by_col[COL_TO_INPUT == f].sum() / n) for f in INFO["features"]}
+    return base / n, contrib
+
+
+def explain_html(row, shown, p):
+    base, contrib = explain(row)
+    items = sorted(contrib.items(), key=lambda kv: -abs(kv[1]))
+    biggest = max(abs(v) for _, v in items) or 1
+    lines = []
+    for f, v in items:
+        pts = v * 100
+        if abs(pts) < 0.5:
+            continue
+        direction = "up" if v > 0 else "down"
+        width = abs(v) / biggest * 100
+        lines.append(
+            f"<li class='why-row {direction}'><span class='why-name'>{INPUT_LABELS[f]}: <b>{shown[f]}</b></span>"
+            f"<span class='why-bar'><span style='width:{width:.0f}%'></span></span>"
+            f"<span class='why-val'>{'+' if v > 0 else '−'}{abs(pts):.0f} pts</span></li>")
+    small = sum(1 for _, v in items if abs(v * 100) < 0.5)
+
+    top_f, top_v = items[0]
+    com = shown["commodity"]
+    com_rate = INFO["commodity_rates"].get(com)
+    facts = []
+    if com_rate is not None:
+        facts.append(f"In the 2022–24 USDA data, <b>{com_rate:.0%}</b> of {com} samples had detectable residue "
+                     f"(all foods: {INFO['overall_residue_rate']:.0%}).")
+    summary = (f"The input that moved this estimate most is <b>{INPUT_LABELS[top_f].lower()}</b> "
+               f"({shown[top_f]}), which pushed it {'up' if top_v > 0 else 'down'} by "
+               f"{abs(top_v) * 100:.0f} percentage points.")
+    return f"""
+    <div class='why'>
+      <div class='why-title'>Why {p:.0%}?</div>
+      <p class='why-lead'>{summary} {' '.join(facts)}</p>
+      <ol class='why-list'>
+        <li class='why-row start'><span class='why-name'>Starting point (before looking at any input)</span>
+            <span class='why-bar'></span><span class='why-val'>{base:.0%}</span></li>
+        {''.join(lines)}
+        <li class='why-row total'><span class='why-name'>Estimate for this sample</span>
+            <span class='why-bar'></span><span class='why-val'>{p:.0%}</span></li>
+      </ol>
+      <p class='why-note'>How to read this: the model is 200 decision trees. Each tree asks yes/no questions about
+      the inputs; we add up how much each input's questions raised (+) or lowered (−) the estimate.
+      {f'{small} input(s) changed it by less than 1 point and are not listed. ' if small else ''}Each row is
+      rounded, so the rows may not add up to the total exactly. The starting point
+      is 50% because the model was trained to give both outcomes equal weight. These are the model's reasons,
+      not proof of cause: they show which patterns in past USDA samples this estimate is based on.</p>
+    </div>"""
+
+
 # ------------------------------------------------------------------ prediction
 def predict(commodity, commodity_type, claim, origin, country, state, facility, month_name, year):
     missing = [lbl for lbl, v in [("commodity", commodity), ("product type", commodity_type), ("label claim", claim),
@@ -47,7 +128,7 @@ def predict(commodity, commodity_type, claim, origin, country, state, facility, 
                                   ("month", month_name), ("year", year)] if v in (None, "")]
     if missing:
         msg = "<div class='card warn'><b>Please fill in:</b> " + ", ".join(missing) + "</div>"
-        return msg, None, ""
+        return msg, "", None, ""
 
     notes = []
     year = int(year)
@@ -101,7 +182,11 @@ def predict(commodity, commodity_type, claim, origin, country, state, facility, 
     </div>"""
     note_html = ("<div class='card warn'><b>Check your inputs</b><ul>" + "".join(f"<li>{n}</li>" for n in notes)
                  + "</ul></div>") if notes else ""
-    return card, chart(p, commodity), note_html
+    # values as the user should read them in the explanation
+    shown = {"commodity": commodity, "commodity_type": commodity_type, "claim": claim, "origin": origin,
+             "country": NOT_RECORDED if pd.isna(country_val) else country_val, "state": state,
+             "facility_type": facility, "month": month_name, "year": year}
+    return card, explain_html(row, shown, p), chart(p, commodity), note_html
 
 
 def chart(p, commodity):
@@ -210,6 +295,25 @@ CSS = """
 @media (prefers-reduced-motion: reduce) { .card.high, .card.medium, .card.low { animation: none; } }
 
 #footer { color: #5a6878; }
+
+.why { border: 1px solid #cfd8e3; border-radius: 12px; padding: 16px 20px; background: #ffffff; color: #1c2a3a; }
+.why * { color: inherit; }
+.why-title { font-weight: 700; font-size: 1.1em; margin-bottom: 4px; }
+.why-lead { margin: 0 0 12px; line-height: 1.5; max-width: 70ch; }
+.why-list { list-style: none; margin: 0; padding: 0; }
+.why-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) 4.5em; gap: 10px;
+           align-items: center; padding: 6px 0; border-top: 1px solid #e6ebf1; }
+.why-row.start, .why-row.total { font-weight: 700; }
+.why-row.total { border-top: 2px solid #1c2a3a; }
+.why-name { overflow-wrap: anywhere; }
+.why-bar span { display: block; height: 10px; border-radius: 5px; }
+.why-row.up .why-bar span   { background: #c0392b; }
+.why-row.down .why-bar span { background: #2e7d32; }
+.why-row.up .why-val   { color: #9b2c20; }
+.why-row.down .why-val { color: #1f6b25; }
+.why-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.why-note { margin: 12px 0 0; font-size: .86em; color: #4a5868; line-height: 1.5; max-width: 75ch; }
+@media (max-width: 520px) { .why-row { grid-template-columns: 1fr 4.5em; } .why-bar { display: none; } }
 """
 
 # Strip Gradio's `dark` class (added when the OS/browser prefers dark) and keep it off if Gradio re-adds it.
@@ -265,6 +369,7 @@ with gr.Blocks(title="ResidueCheck") as demo:
             btn = gr.Button("Check residue risk", variant="primary")
         with gr.Column(scale=6):
             result = gr.HTML("<div class='card'>Fill in the sample details and press <b>Check residue risk</b>.</div>")
+            why = gr.HTML()
             plot = gr.Plot(label="Comparison", show_label=False)
             notes = gr.HTML()
 
@@ -287,7 +392,7 @@ with gr.Blocks(title="ResidueCheck") as demo:
     commodity.change(update_types, [commodity, commodity_type], commodity_type)
     origin.input(update_country, [origin, country], country)
     btn.click(predict, [commodity, commodity_type, claim, origin, country, state, facility, month, year],
-              [result, plot, notes])
+              [result, why, plot, notes])
 
 if __name__ == "__main__":
     # Render (and Hugging Face) tell the app which port to use through $PORT; 0.0.0.0 makes it reachable from
